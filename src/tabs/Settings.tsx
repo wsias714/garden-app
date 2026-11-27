@@ -7,7 +7,7 @@ import type { Store } from "../store.ts";
 import { SEED_ITEMS } from "../seed.ts";
 import { withTomb } from "../sync/merge.ts";
 import { Sheet } from "../ui.tsx";
-import { rules } from "../engine.ts";
+import { dripSettings, rules } from "../engine.ts";
 
 export function SettingsSheet({ store, sync, onClose }: { store: Store; sync: Sync; onClose: () => void }) {
   const s = store.data.meta.settings;
@@ -97,6 +97,13 @@ export function SettingsSheet({ store, sync, onClose }: { store: Store; sync: Sy
         <label className="lbl">Tend at least every (days)<input className="field" inputMode="numeric" defaultValue={r.idleDays} onBlur={(e) => num(e.target.value, (v) => store.setSettings({ idleDays: v }))} /></label>
         <label className="lbl">Tree and trellis limit (ft)<input className="field" inputMode="numeric" defaultValue={r.maxHeightFt} onBlur={(e) => num(e.target.value, (v) => store.setSettings({ maxHeightFt: v }))} /></label>
         <label className="lbl">Weed limit (%)<input className="field" inputMode="numeric" defaultValue={r.weedPct} onBlur={(e) => num(e.target.value, (v) => store.setSettings({ weedPct: v }))} /></label>
+      </div>
+
+      <h3>Drip timer</h3>
+      <p className="muted small">What the timer is set to now. The Today tab compares it with the week's weather and only suggests a change of 10 minutes or more.</p>
+      <div className="climate">
+        <label className="lbl">Minutes per run<input className="field" inputMode="numeric" defaultValue={dripSettings(store.data).minutes} onBlur={(e) => num(e.target.value, (v) => store.setSettings({ dripMinutes: v }), 1)} /></label>
+        <label className="lbl">Runs per week (6 am)<input className="field" inputMode="numeric" defaultValue={dripSettings(store.data).days} onBlur={(e) => num(e.target.value, (v) => store.setSettings({ dripDays: Math.min(7, v) }), 1)} /></label>
       </div>
 
       <h3>Map</h3>

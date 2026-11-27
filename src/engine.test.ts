@@ -62,6 +62,18 @@ test("weather alerts: heat names tender plants, frost names frost-tender, rain, 
   assert.ok(by("week"));
 });
 
+test("weekly drip advice: one timer answer, changes only at 10 min or more", () => {
+  const d = data(lettuce("2026-11-01"));
+  const wk = (et0Mm: number) => weatherAlerts(d, week("2026-11-10", {}).days.length ? { pastRainMm: 0, days: week("2026-11-10").days.map((x) => ({ ...x, et0Mm })) } : null, "2026-11-10").find((x) => x.kind === "week")!;
+  // 7 x 2.5 mm = 0.69 in -> ~104 min a week -> 15 min x 6: within 10 of the current 20, so keep.
+  assert.match(wk(2.5).title, /keep 20 min/);
+  // 7 x 5 mm = 1.38 in -> ~207 min a week -> 35 min x 6: 15 over, so change.
+  assert.match(wk(5).title, /set 35 min/);
+  assert.match(wk(5).detail, /from 20 to 35 min per run/);
+  const set = { ...d, meta: { ...d.meta, settings: { ...d.meta.settings, dripMinutes: 60 } } };
+  assert.match(weatherAlerts(set, { pastRainMm: 0, days: week("2026-11-10").days.map((x) => ({ ...x, et0Mm: 5 })) }, "2026-11-10").find((x) => x.kind === "week")!.title, /set 35 min/);
+});
+
 test("a mild week with nothing planted has no alerts", () => {
   assert.equal(weatherAlerts(emptyData(), week("2026-11-10"), "2026-11-10").length, 0);
 });
