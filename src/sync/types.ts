@@ -78,6 +78,8 @@ export interface Settings {
   /* Plot and community-garden rules (optional so older data loads; defaults in engine.ts). */
   plotWIn?: number; // plot width, inches
   plotHIn?: number; // plot depth, inches
+  dripMinutes?: number; // drip timer minutes per run as currently set (default 20)
+  dripDays?: number; // runs per week at 6 am (default 6)
   idleDays?: number; // the garden's "must be tended every N days" rule; 0 = no rule
   maxHeightFt?: number; // tree and trellis height limit; 0 = none
   weedPct?: number; // weed limit at walk-through, percent; 0 = none

@@ -193,6 +193,27 @@ export function generateTasks(d: GardenData, f: Forecast | null, today: string, 
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1));
 }
 
+/** Drip timer: minutes per run, runs per week. Tolerance = how far the ideal may drift before we say change it. */
+export const DRIP_DEFAULTS = { minutes: 20, days: 6, tolerance: 10 };
+// ASSUMPTION: standard pressure, drip covering the whole plot, about 0.4 in of water per hour of run time.
+export const DRIP_IN_PER_HOUR = 0.4;
+export const dripSettings = (d: GardenData) => {
+  const s = d.meta.settings;
+  const pos = (v: number | undefined, def: number) => (v && v > 0 ? v : def);
+  return { minutes: pos(s.dripMinutes, DRIP_DEFAULTS.minutes), days: Math.min(7, pos(s.dripDays, DRIP_DEFAULTS.days)) };
+};
+
+/** One weekly drip answer: the ideal minutes per run, and whether it is far enough from the current setting to change. */
+export function dripAdvice(d: GardenData, needIn: number): { ideal: number; current: number; days: number; change: boolean; text: string } {
+  const { minutes: current, days } = dripSettings(d);
+  const ideal = Math.max(0, Math.round((needIn / DRIP_IN_PER_HOUR) * 60 / days / 5) * 5);
+  const change = Math.abs(ideal - current) >= DRIP_DEFAULTS.tolerance;
+  const text = change
+    ? `Change the drip timer from ${current} to ${ideal} min per run (${days} days a week, 6 am).`
+    : `Keep the drip timer at ${current} min per run, ${days} days a week. The week calls for about ${ideal} min, within ${DRIP_DEFAULTS.tolerance} min of that.`;
+  return { ideal, current, days, change, text };
+}
+
 export const RULE_DEFAULTS = { idleDays: 30, maxHeightFt: 10, weedPct: 10, plotWIn: 120, plotHIn: 120 };
 export const rules = (d: GardenData) => {
   const s = d.meta.settings;
@@ -294,10 +315,11 @@ export function weatherAlerts(d: GardenData, f: Forecast | null, today: string):
   const et = f.days.reduce((s, x) => s + x.et0Mm, 0);
   const rain = f.days.reduce((s, x) => s + x.rainMm, 0);
   if (plants.length && f.days.length >= 7) {
-    const need = Math.max(0, et - rain);
-    // 1 mm over 1 sq ft is about 0.0245 gal. ET0 is for grass; veg beds use roughly the same, so a guide only.
-    out.push({ id: "week", date: today, kind: "week", title: "This week's water (rough guide)",
-      detail: `Regional estimate: sun and wind pull about ${mmToIn(et)} in of water from open ground this week; the forecast rain is ${mmToIn(rain)} in. ${need > 2 ? `Beds may need about ${mmToIn(need)} in (about ${(need * 0.0245).toFixed(2)} gal per sq ft) from you or the drip.` : "If the rain arrives it should cover most of it; check the soil."}` });
+    const need = Math.max(0, et - rain) / 25.4;
+    const adv = dripAdvice(d, need);
+    // ET0 is for grass; veg beds use roughly the same, so a guide only.
+    out.push({ id: "week", date: today, kind: "week", title: adv.change ? `Drip timer: set ${adv.ideal} min` : `Drip timer: keep ${adv.current} min`,
+      detail: `${adv.text} Sun and wind pull about ${mmToIn(et)} in from open ground this week and the forecast rain is ${mmToIn(rain)} in. Only changes of ${DRIP_DEFAULTS.tolerance} min or more are suggested. Rough guide: assumes about ${DRIP_IN_PER_HOUR} in per hour from the drip.` });
   }
   return out;
 }
