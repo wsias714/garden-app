@@ -37,6 +37,12 @@ export default function App() {
         <button className={"pill " + sync.state} onClick={() => setSettings(true)}>{PILL[sync.state]}</button>
         <button className="gear" onClick={() => setSettings(true)} aria-label="Settings">⚙</button>
       </div>
+      {sync.expired && (
+        <div className="reconnect" role="alert">
+          <span>Dropbox sign-in expired. Your garden entries are saved on this phone and will sync after you reconnect.</span>
+          <button className="btn primary" onClick={sync.reconnect}>Reconnect</button>
+        </div>
+      )}
       <main>
         {tab === "today" && <TodayTab store={store} />}
         {tab === "plot" && <PlotTab store={store} plain={plain} />}
