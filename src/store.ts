@@ -9,15 +9,15 @@ const KEY = "garden-data-v1";
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-function load(): GardenData {
+export function load(): GardenData {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const d = parseData(raw);
-      // Starter steps nobody has edited (updated 0) pick up the current wording; deleted ones stay deleted.
+      // Starter steps nobody has edited (updated 0) pick up the current wording. Missing ones are not re-added:
+      // delete markers expire, so that brought deleted steps back.
       const seed = new Map(SEED_STEPS.map((x) => [x.id, x]));
       const steps = d.steps.map((x) => (x.updated === 0 && seed.has(x.id) ? seed.get(x.id)! : x));
-      for (const x of SEED_STEPS) if (!steps.some((y) => y.id === x.id) && d.meta.tomb[`steps:${x.id}`] === undefined) steps.push(x);
       return compactDone({ ...d, steps }, Date.now());
     }
   } catch {

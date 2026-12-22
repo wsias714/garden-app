@@ -11,7 +11,7 @@ import { sizeStep } from "./itemSizing.ts";
 import { addPhoto, loadPhotos, savePhotos, sizeUp } from "./plantExtras.ts";
 
 /** Shrink a picked photo to a ~480px JPEG data URL so it stays small in the synced data. */
-function shrink(file: File): Promise<string> {
+export function shrink(file: File): Promise<string> {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {

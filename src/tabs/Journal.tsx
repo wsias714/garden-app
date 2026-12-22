@@ -3,6 +3,7 @@ import { pretty, today, validDate } from "../dates.ts";
 import type { LogEntry } from "../sync/types.ts";
 import type { Store } from "../store.ts";
 import { uid } from "../store.ts";
+import { shrink } from "../ui.tsx";
 
 type Note = LogEntry & { categories?: string[]; picture?: string };
 
@@ -71,7 +72,7 @@ export function JournalTab({ store }: { store: Store }) {
         <label className="lbl">Note<textarea className="field" rows={5} value={text} onChange={(e) => setText(e.target.value)} autoFocus /></label>
         <label className="lbl">Date <input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="lbl">Categories<input className="field" placeholder="e.g. pests, soil, planting" value={categories} onChange={(e) => setCategories(e.target.value)} /></label>
-        <label className="lbl">Picture <input className="field" type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setPicture(typeof reader.result === "string" ? reader.result : ""); reader.readAsDataURL(file); }} /></label>
+        <label className="lbl">Picture <input className="field" type="file" accept="image/*" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setPicture(await shrink(file)); }} /></label>
         {picture && <div><img className="journal-picture" src={picture} alt="Note attachment preview" /><button className="btn ghost" onClick={() => setPicture("")}>Remove picture</button></div>}
         <div className="btnrow"><button className="btn primary" disabled={!text.trim()} onClick={saveNote}>Save note</button><button className="btn" onClick={() => setEditing(null)}>Cancel</button></div>
       </div></div>}
