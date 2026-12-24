@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { APP_VERSION } from "../config.ts";
 import { disconnect, finishAuthWithCode, getAppKey, isConnected, setAppKey, startAuth } from "../sync/dropbox.ts";
+import { devicePhotos } from "../sync/journalPhotos.ts";
 import type { Sync } from "../sync/useSync.ts";
 import { openFeedback } from "../feedback.ts";
 import type { Store } from "../store.ts";
@@ -35,8 +36,13 @@ export function SettingsSheet({ store, sync, onClose }: { store: Store; sync: Sy
       setMsg(e instanceof Error ? e.message : String(e));
     }
   };
-  const exportJson = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(store.data, null, 1)], { type: "application/json" }));
+  const exportJson = async () => {
+    const photos: Record<string, string> = {}; // journal photos live outside the data, so the export carries them too
+    for (const l of store.data.logs) {
+      const p = l.photo ? await devicePhotos.get(l.photo).catch(() => null) : null;
+      if (p) photos[l.photo!] = p;
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...store.data, photos }, null, 1)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `garden-journal-${new Date().toISOString().slice(0, 10)}.json`;
@@ -119,7 +125,7 @@ export function SettingsSheet({ store, sync, onClose }: { store: Store; sync: Sy
       <h3>Help</h3>
       <div className="btnrow">
         <button className="btn" onClick={() => { onClose(); openFeedback(); }}>Send feedback</button>
-        <button className="btn" onClick={exportJson}>Export my data</button>
+        <button className="btn" onClick={() => void exportJson()}>Export my data</button>
       </div>
       <p className="muted small">Garden Journal {APP_VERSION}</p>
     </Sheet>

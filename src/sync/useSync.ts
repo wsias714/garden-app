@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAuthError } from "./dbxerr.ts";
 import { dropboxRemote, finishAuthFromUrl, isConnected, startAuth } from "./dropbox.ts";
+import { devicePhotos, pullPhotos, pushPhotos } from "./journalPhotos.ts";
 import { mergeData, sameData } from "./merge.ts";
 import { syncGarden } from "./remote.ts";
 import type { GardenData } from "./types.ts";
@@ -37,6 +38,7 @@ export function useSync(lib: GardenData, applyLib: (fn: (cur: GardenData) => Gar
   const synced = useRef<GardenData | null>(null);
   const busy = useRef(false);
   const again = useRef(false);
+  const sentPhotos = useRef(new Set<string>());
 
   const run = useCallback(async () => {
     if (!isConnected() || !readyRef.current) return;
@@ -47,14 +49,18 @@ export function useSync(lib: GardenData, applyLib: (fn: (cur: GardenData) => Gar
     busy.current = true;
     setState("syncing");
     try {
-      const res = await syncGarden(dropboxRemote(), libRef.current);
+      const remote = dropboxRemote();
+      // photos go first; one that fails waits for the next sync and never holds up the data
+      let waiting = await pushPhotos(remote, libRef.current.logs, devicePhotos, sentPhotos.current).catch(() => 1);
+      const res = await syncGarden(remote, libRef.current);
       synced.current = res.data;
       applyLib((cur) => {
         const merged = mergeData(cur, res.data);
         return sameData(merged, cur) ? cur : merged;
       });
       setDataBytes(res.dataBytes);
-      setWarning(res.warning);
+      await pullPhotos(remote, res.data.logs, devicePhotos).catch(() => { waiting++; });
+      setWarning([res.warning, waiting ? "Some journal photos have not synced yet. They will be tried again." : ""].filter(Boolean).join(" "));
       setLastSync(new Date().toISOString());
       setError("");
       setExpired(false);

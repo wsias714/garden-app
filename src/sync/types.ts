@@ -59,6 +59,9 @@ export interface LogEntry {
   text: string;
   qty: number; // 0 = none
   unit: string;
+  categories?: string[];
+  photo?: string; // id of a journal photo kept outside this file (journalPhotos.ts)
+  picture?: string; // older notes: the picture itself, inline
   updated: number;
 }
 

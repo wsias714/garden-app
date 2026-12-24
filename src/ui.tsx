@@ -10,7 +10,7 @@ import type { MapItem, Plant, PlantStatus } from "./sync/types.ts";
 import { sizeStep } from "./itemSizing.ts";
 import { addPhoto, loadPhotos, savePhotos, sizeUp } from "./plantExtras.ts";
 
-/** Shrink a picked photo to a ~480px JPEG data URL so it stays small in the synced data. */
+/** Shrink a picked photo to a ~480px JPEG data URL so it stays small on the phone and in Dropbox. */
 export function shrink(file: File): Promise<string> {
   return new Promise((res, rej) => {
     const img = new Image();
