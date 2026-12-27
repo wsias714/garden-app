@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyData } from "./seed.ts";
 import { parseData } from "./sync/remote.ts";
 import { compactDone, withTomb } from "./sync/merge.ts";
-import { SEED_STEPS } from "./seed.ts";
 import type { Coll, Done, GardenData, Settings } from "./sync/types.ts";
 
 const KEY = "garden-data-v1";
@@ -14,11 +13,9 @@ export function load(): GardenData {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const d = parseData(raw);
-      // Starter steps nobody has edited (updated 0) pick up the current wording. Missing ones are not re-added:
+      // parseData gives unedited starter steps their current wording. Missing ones are not re-added:
       // delete markers expire, so that brought deleted steps back.
-      const seed = new Map(SEED_STEPS.map((x) => [x.id, x]));
-      const steps = d.steps.map((x) => (x.updated === 0 && seed.has(x.id) ? seed.get(x.id)! : x));
-      return compactDone({ ...d, steps }, Date.now());
+      return compactDone(d, Date.now());
     }
   } catch {
     /* fall through to the starter data */

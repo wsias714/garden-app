@@ -127,3 +127,12 @@ test("done records are compacted but the schedule anchor survives", () => {
   const again = compactDone(compactDone(d, now), now);
   assert.deepEqual(again.done.map((x) => x.id).sort(), ids);
 });
+
+test("reworded starter steps are not undone by the older copy in Dropbox", async () => {
+  const seed = emptyData().steps[0];
+  const file = JSON.stringify({ ...emptyData(), steps: [{ ...seed, title: "" }, { ...seed, id: "mine", title: "kept", updated: 0 }] });
+  const remote: Remote = { read: async () => ({ text: file, rev: "1" }), write: async () => ({ rev: "2" }), list: async () => [], remove: async () => {} };
+  const { data } = await syncGarden(remote, { ...emptyData(), steps: [seed] });
+  assert.equal(data.steps.find((x) => x.id === seed.id)?.title, seed.title);
+  assert.equal(data.steps.find((x) => x.id === "mine")?.title, "kept");
+});

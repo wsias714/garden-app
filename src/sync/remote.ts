@@ -1,5 +1,6 @@
 import { compactDone, mergeData, pruneTombstones, sameData } from "./merge.ts";
-import type { GardenData } from "./types.ts";
+import type { GardenData, Step } from "./types.ts";
+import { SEED_STEPS } from "../seed.ts";
 
 /* Sync engine against a tiny `Remote` interface, so it is tested with an in-memory fake and runs
    against Dropbox in the app. Rev-based writes: a write can never silently overwrite a newer file. */
@@ -42,6 +43,11 @@ export interface SyncResult {
 const MAX_ATTEMPTS = 5;
 export const sizeOf = (s: string) => new TextEncoder().encode(s).length;
 
+const SEEDED = new Map(SEED_STEPS.map((x) => [x.id, x]));
+/** A starter step nobody has edited (updated 0) reads with the current words, on the phone's copy and Dropbox's
+    alike: two copies stamped 0 are otherwise a tie, and the old words could win it. */
+const current = (x: Step) => (x.updated === 0 ? SEEDED.get(x.id) ?? x : x);
+
 export function parseData(text: string): GardenData {
   const p = JSON.parse(text) as Partial<GardenData>;
   if (!p || !Array.isArray(p.plants) || !Array.isArray(p.items) || !p.meta || typeof p.meta !== "object") {
@@ -50,7 +56,7 @@ export function parseData(text: string): GardenData {
   return {
     items: p.items,
     plants: p.plants,
-    steps: Array.isArray(p.steps) ? p.steps : [],
+    steps: Array.isArray(p.steps) ? p.steps.map(current) : [],
     logs: Array.isArray(p.logs) ? p.logs : [],
     done: Array.isArray(p.done) ? p.done : [],
     meta: { settings: p.meta.settings, settingsAt: p.meta.settingsAt ?? 0, tomb: p.meta.tomb ?? {} },
