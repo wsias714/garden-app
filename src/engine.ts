@@ -227,13 +227,14 @@ export const rules = (d: GardenData) => {
   };
 };
 
-/** Most recent sign of gardening: a log, a ticked task or step, or a planting. */
-export function lastActivity(d: GardenData): string {
+/** Most recent sign of gardening up to today: a log, a ticked task or step, or a planting (not one dated ahead). */
+export function lastActivity(d: GardenData, today: string): string {
   let best = "";
-  for (const l of d.logs) if (l.date > best) best = l.date;
-  for (const x of d.done) if (x.state !== "open" && x.at > best) best = x.at;
-  for (const s of d.steps) if (s.done && s.doneAt > best) best = s.doneAt;
-  for (const p of d.plants) if (p.planted > best) best = p.planted;
+  const seen = (date: string) => { if (date > best && date <= today) best = date; };
+  for (const l of d.logs) seen(l.date);
+  for (const x of d.done) if (x.state !== "open") seen(x.at);
+  for (const s of d.steps) if (s.done) seen(s.doneAt);
+  for (const p of d.plants) seen(p.planted);
   return best;
 }
 
@@ -242,7 +243,7 @@ function ruleTasks(d: GardenData, today: string, horizon: number, out: Task[]) {
   const r = rules(d);
   const end = addDays(today, horizon);
   const chore = { kind: "check" as const, plantId: "", done: false, nudge: "" };
-  const last = lastActivity(d);
+  const last = lastActivity(d, today);
   if (r.idleDays > 0 && last) {
     const due = addDays(last, Math.max(1, r.idleDays - 7));
     const id = `tend:${due}`;

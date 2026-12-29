@@ -27,7 +27,17 @@ export function TodayTab({ store }: { store: Store }) {
       setWx(w);
       setWxState(w ? "ok" : "none");
     });
-    return () => { live = false; };
+    // A phone keeps the app open for days: without this, tonight's frost is checked against last week's forecast.
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetchForecast(lat, lon).then((w) => {
+        if (!live || !w) return;
+        setWx(w);
+        setWxState("ok");
+      });
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => { live = false; document.removeEventListener("visibilitychange", back); };
   }, [lat, lon]);
 
   const tasks = useMemo(() => generateTasks(data, wx, today, 7), [data, wx, today]);

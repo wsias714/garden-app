@@ -116,6 +116,12 @@ test("garden rules: tend reminder before the idle limit, weed check, winter tree
   assert.ok(!generateTasks(off, null, "2027-01-10", 7).some((x) => x.id.startsWith("prune:") || x.id.startsWith("weeds:")));
 });
 
+test("a planting dated ahead does not hide the tend reminder", () => {
+  const d = data(lettuce("2026-12-01"), tomato("2027-03-15"));
+  const t = generateTasks(d, null, "2027-01-02", 7).find((x) => x.id.startsWith("tend:"));
+  assert.deepEqual([t?.date, t?.overdue], ["2026-12-24", true]);
+});
+
 test("sow now lists optimal crops not already planted", () => {
   const names = sowNow(data(lettuce("2026-11-01")), 11).map((c) => c.key);
   assert.ok(names.includes("kale") && !names.includes("lettuce") && !names.includes("tomato"));
